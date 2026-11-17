@@ -255,14 +255,14 @@
         id: 'linea_unica',
         label: 'Línea Única (5491171950001)',
         phoneNumber: '5491171950001',
-        // Reemplazar con el ID o Nombre exacto del Skill Group en Genesys Cloud
+																				
         requiredSkillGroup: 'PVA_LINEA_UNICA'
       },
       {
         id: 'ventas',
         label: 'Línea Ventas (5491126222222)',
         phoneNumber: '5491126222222',
-        // Reemplazar con el ID o Nombre exacto del Skill Group en Genesys Cloud
+																				
         requiredSkillGroup: 'PVA_LINEA_VENTAS'
       }
     ];
@@ -291,8 +291,21 @@
       C3: v.mensajeOpcional || ''
     });
 
+    const VENTAS_FIELDS_3 = [
+      { id: 'telefono', label: 'Numero de Telefono', full: true, type: 'text' },
+      { id: 'idGestion', label: 'Numero de gestion', full: true, type: 'text' },
+      { id: 'mensajeOpcional', label: 'Motivo de contacto', full: false, type: 'text' }
+    ];
+
+    const mapVentasStandardPayload = (v) => ({
+      C1: v.idGestion || '',
+      C2: v.mensajeOpcional || ''
+    });
+
     const TEMPLATE_CATALOG = {
-      // --- TEMPLATES DE LÍNEA ÚNICA (Agentes y Supervisores) ---
+      // =======================================================================
+      // TEMPLATES DE LÍNEA ÚNICA (Agentes y Supervisores)
+      // =======================================================================
       isla_altovalortop_smb: {
         label: '[isla_altovalortop_smb]',
         hsmId: '799598492795569',
@@ -461,20 +474,123 @@
           C2: v.nombre || '',
           C3: v.fecha || ''
         })
-      }
+      },
 
-      // --- EJEMPLO DE TEMPLATES PARA SERVICIO "ventas" ---
-      /*
-      ventas_ejemplo_agente: {
-        label: '[ventas_ejemplo_agente]',
-        hsmId: '000000000000000',
-        actionName: 'ventas_ejemplo_agente',
+      // =======================================================================
+      // TEMPLATES DE LÍNEA VENTAS (Agentes y Supervisores)
+      // =======================================================================
+      aseguramientosd_smb: {
+        label: '[aseguramientosd_smb]',
+        hsmId: '1633077734484930',
+        actionName: 'aseguramientosd_smb',
         serviceId: 'ventas',
         allowedRoles: ['AGENTE', 'SUPERVISOR'],
-        fields: STANDARD_FIELDS_4,
-        mapPayload: mapStandardPayload
+        fields: VENTAS_FIELDS_3,
+        mapPayload: mapVentasStandardPayload
+      },
+      continuar_gestion_altovalor_smb: {
+        label: '[continuar_gestion_altovalor_smb]',
+        hsmId: '1816781072351640',
+        actionName: 'continuar_gestion_altovalor_smb',
+        serviceId: 'ventas',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: VENTAS_FIELDS_3,
+        mapPayload: mapVentasStandardPayload
+      },
+      continuar_gestion_sdrbdr_smb: {
+        label: '[continuar_gestion_sdrbdr_smb]',
+        hsmId: '1275711927826040',
+        actionName: 'continuar_gestion_sdrbdr_smb',
+        serviceId: 'ventas',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: VENTAS_FIELDS_3,
+        mapPayload: mapVentasStandardPayload
+      },
+      continuar_porta_cat_smb: {
+        label: '[continuar_porta_cat_smb]',
+        hsmId: '4334459916839790',
+        actionName: 'continuar_porta_cat_smb',
+        serviceId: 'ventas',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: VENTAS_FIELDS_3,
+        mapPayload: mapVentasStandardPayload
+      },
+      continuar_porta_tlp_smb: {
+        label: '[continuar_porta_tlp_smb]',
+        hsmId: '2037430320519120',
+        actionName: 'continuar_porta_tlp_smb',
+        serviceId: 'ventas',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: VENTAS_FIELDS_3,
+        mapPayload: mapVentasStandardPayload
+      },
+      medioybajovalorventas_smb: {
+        label: '[medioybajovalorventas_smb]',
+        hsmId: '1365335515650580',
+        actionName: 'medioybajovalorventas_smb',
+        serviceId: 'ventas',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: VENTAS_FIELDS_3,
+        mapPayload: mapVentasStandardPayload
+      },
+
+      // --- TEMPLATES DE LÍNEA VENTAS (Solo Supervisores) ---
+      apoderadopendiente_smb_hsm: {
+        label: '[apoderadopendiente_smb_hsm]',
+        hsmId: '1861681418329250',
+        actionName: 'apoderadopendiente_smb_hsm',
+        serviceId: 'ventas',
+        allowedRoles: ['SUPERVISOR'],
+        fields: [
+          { id: 'telefono', label: 'Numero de Telefono', full: true, type: 'text' },
+          { id: 'nroDoc', label: 'Numero de CUIT', full: true, type: 'text' }
+        ],
+        mapPayload: (v) => ({
+          C1: v.nroDoc || ''
+        })
+      },
+      recontactoapoderado_smb_hsm: {
+        label: '[recontactoapoderado_smb_hsm]',
+        hsmId: '1096833352797560',
+        actionName: 'recontactoapoderado_smb_hsm',
+        serviceId: 'ventas',
+        allowedRoles: ['SUPERVISOR'],
+        fields: [
+          { id: 'telefono', label: 'Numero de Telefono', full: true, type: 'text' }
+        ],
+        mapPayload: () => ({})
+      },
+      docuapoderadoincompleta_smb_hsm: {
+        label: '[docuapoderadoincompleta_smb_hsm]',
+        hsmId: '968240612964391',
+        actionName: 'docuapoderadoincompleta_smb_hsm',
+        serviceId: 'ventas',
+        allowedRoles: ['SUPERVISOR'],
+        fields: [
+          { id: 'telefono', label: 'Numero de Telefono', full: true, type: 'text' },
+          { id: 'mensajeOpcional', label: 'Documentación faltante', full: false, type: 'text' }
+        ],
+        mapPayload: (v) => ({
+          C1: v.mensajeOpcional || ''
+        })
+      },
+      documentacion_porta_smb: {
+        label: '[documentacion_porta_smb]',
+        hsmId: '4358745641030130',
+        actionName: 'documentacion_porta_smb',
+        serviceId: 'ventas',
+        allowedRoles: ['SUPERVISOR'],
+        fields: [
+          { id: 'telefono', label: 'Numero de Telefono', full: true, type: 'text' },
+          { id: 'nroDoc', label: 'Numero de CUIT', full: true, type: 'text' },
+          { id: 'mensajeOpcional', label: 'Documentación faltante', full: false, type: 'text' }
+        ],
+        mapPayload: (v) => ({
+          C1: v.nroDoc || '',
+          C2: v.mensajeOpcional || ''
+        })
       }
-      */
+		
     };
 
     /**
@@ -615,7 +731,7 @@
       showAlertBanner('');
       servicioSelectEl.disabled = false;
 
-      // Placeholder inicial para obligar elección explícita si hay 1 o más servicios
+																						
       const defaultOpt = document.createElement('option');
       defaultOpt.value = '';
       defaultOpt.textContent = '-- Seleccione un servicio --';
@@ -640,9 +756,9 @@
 
       managementContainerEl.classList.remove('hidden');
 
-      // Doble control:
-      // 1) Pertenece al servicio seleccionado
-      // 2) El usuario tiene al menos un Skill Group de rol permitido por el template
+					   
+											  
+																					 
       const matchingEntries = Object.entries(TEMPLATE_CATALOG).filter(([key, tpl]) => {
         const matchesService = tpl.serviceId === selectedServiceId;
         const matchesRole = tpl.allowedRoles.some(role => activeRoleKeys.includes(role));
