@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Envío de HSM - Genesys Cloud</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --warn-bg: #fef3c7;
+      --warn-border: #f59e0b;
+      --warn-text: #92400e;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      font-size: 13px;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      border: 1px solid #e5e7eb;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 20px;
+    }
+
+    .subtitle {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    select,
+    input {
+      width: 100%;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      height: 34px;
+      background: #fff;
+      outline: none;
+    }
+
+    select:focus,
+    input:focus {
+      border-color: var(--primary);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .full {
+      grid-column: 1 / -1;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .alert-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+
+    .footer {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .genesys-user {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #dbeafe;
+      color: #1e40af;
+      font-size: 11px;
+      font-weight: 600;
+      margin-left: 4px;
+    }
+
+    .debug-panel {
+      padding: 10px;
+      border-radius: 8px;
+      background: #071533;
+      color: #e5e7eb;
+      border: 1px solid #0f274f;
+      font-size: 12px;
+      font-family: Consolas, Monaco, monospace;
+      white-space: pre-wrap;
+      max-height: 260px;
+      overflow: auto;
+      line-height: 1.45;
+    }
+
+    .debug-title {
+      color: #93c5fd;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    button {
+      border: none;
+      background: var(--primary);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      height: 34px;
+    }
+
+    button:hover {
+      background: var(--primary-hover);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 640px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+
+  <!-- Genesys Cloud Platform API SDK & Client App SDK -->
+  <script src="https://sdk-cdn.mypurecloud.com/javascript/latest/purecloud-platform-client-v2.min.js"></script>
+  <script src="https://sdk-cdn.mypurecloud.com/client-apps/2.6.3/purecloud-client-app-sdk.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Gestión de HSM</h1>
+      <p class="subtitle">hsm_skillgroups_v2</p>
+
+      <!-- Alerta de permisos o estado -->
+      <div id="accessAlert" class="alert-box hidden"></div>
+
+      <!-- PASO 1: Selección de Servicio (Línea de Origen) -->
+      <div class="field" id="serviceContainer">
+        <label for="servicioSelect">Servicio (Línea de envío)</label>
+        <select id="servicioSelect" disabled>
+          <option value="">Cargando servicios habilitados...</option>
+        </select>
+      </div>
+
+      <!-- PASO 2: Formulario y Templates (Oculto hasta elegir servicio) -->
+      <div id="managementContainer" class="hidden">
+        <div class="field">
+          <label for="tipoGestion">Tipo (Template HSM)</label>
+          <select id="tipoGestion"></select>
+        </div>
+
+        <div class="grid" id="dynamicFields"></div>
+
+        <div class="actions" style="margin-top: 12px;">
+          <button id="btnAceptar" type="button">Seguir gestión ahora</button>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div class="genesys-user">
+          <div><strong>Usuario:</strong> <span id="genesysUser">Cargando...</span></div>
+          <div><strong>Perfiles detectados:</strong> <span id="genesysRoles">-</span></div>
+        </div>
+
+        <div class="debug-panel">
+          <div class="debug-title">Debug:</div>
+          <div id="debugLog">Iniciando aplicación...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. CONFIGURACIÓN GENERAL Y MAPEO DE SKILL GROUPS
+     * =========================================================================
+     * Nota: Puedes configurar tanto el UUID del Skill Group como su Nombre exacto.
+     */
+    const CONFIG = {
+      clientId: '714cf85c-776b-45e9-8369-a16a7333ca5b',
+      redirectUri: window.location.origin + window.location.pathname,
+      defaultEnvironmentKey: 'sa_east_1',
+      dataActionId: 'custom_-_59a21384-a6f8-4f18-8d14-634e90e79d07'
+    };
+
+    // Servicios (Líneas de origen) y el Skill Group que habilita cada uno
+    const SERVICES_CONFIG = [
+      {
+        id: 'linea_unica',
+        label: 'Línea Única (5491171950001)',
+        phoneNumber: '5491171950001',
+        // Reemplazar con el ID o Nombre exacto del Skill Group en Genesys Cloud
+        requiredSkillGroup: 'PVA_LINEA_UNICA'
+      },
+      {
+        id: 'ventas',
+        label: 'Línea Ventas (5491126222222)',
+        phoneNumber: '5491126222222',
+        // Reemplazar con el ID o Nombre exacto del Skill Group en Genesys Cloud
+        requiredSkillGroup: 'PVA_LINEA_VENTAS'
+      }
+    ];
+
+    // Perfiles / Roles y su Skill Group correspondiente en Genesys Cloud
+    const ROLE_SKILL_GROUPS = {
+      AGENTE: 'PVA_AGENTE_HSM',
+      SUPERVISOR: 'PVA_SUPERVISOR_HSM'
+    };
+
+    /**
+     * =========================================================================
+     * 2. CATÁLOGO MAESTRO DE TEMPLATES
+     * =========================================================================
+     */
+    const STANDARD_FIELDS_4 = [
+      { id: 'telefono', label: 'Numero de Telefono', full: true, type: 'text' },
+      { id: 'nombre', label: 'Razon Social', full: true, type: 'text' },
+      { id: 'idGestion', label: 'Numero de gestion', full: true, type: 'text' },
+      { id: 'mensajeOpcional', label: 'Motivo de contacto', full: false, type: 'text' }
+    ];
+
+    const mapStandardPayload = (v) => ({
+      C1: v.nombre || '',
+      C2: v.idGestion || '',
+      C3: v.mensajeOpcional || ''
+    });
+
+    const TEMPLATE_CATALOG = {
+      // --- TEMPLATES DE LÍNEA ÚNICA (Agentes y Supervisores) ---
+      isla_altovalortop_smb: {
+        label: '[isla_altovalortop_smb]',
+        hsmId: '799598492795569',
+        actionName: 'isla_altovalortop_smb',
+        serviceId: 'linea_unica',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: STANDARD_FIELDS_4,
+        mapPayload: mapStandardPayload
+      },
+      contacto_altovalor: {
+        label: '[contacto_altovalor]',
+        hsmId: '920816094053757',
+        actionName: 'contacto_altovalor',
+        serviceId: 'linea_unica',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: STANDARD_FIELDS_4,
+        mapPayload: mapStandardPayload
+      },
+      catityapoderadoisla_smb: {
+        label: '[catityapoderadoisla_smb]',
+        hsmId: '2161162031290710',
+        actionName: 'catityapoderadoisla_smb',
+        serviceId: 'linea_unica',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: STANDARD_FIELDS_4,
+        mapPayload: mapStandardPayload
+      },
+      convergentenounificadoisla_smb: {
+        label: '[convergentenounificadoisla_smb]',
+        hsmId: '1526333578462350',
+        actionName: 'convergentenounificadoisla_smb',
+        serviceId: 'linea_unica',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: STANDARD_FIELDS_4,
+        mapPayload: mapStandardPayload
+      },
+      contactoislaconvynofan_smb: {
+        label: '[contactoislaconvynofan_smb]',
+        hsmId: '26179905004985800',
+        actionName: 'contactoislaconvynofan_smb',
+        serviceId: 'linea_unica',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: STANDARD_FIELDS_4,
+        mapPayload: mapStandardPayload
+      },
+      contacto_isladegradados_smb: {
+        label: '[contacto_isladegradados_smb]',
+        hsmId: '1851027838942640',
+        actionName: 'contacto_isladegradados_smb',
+        serviceId: 'linea_unica',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: STANDARD_FIELDS_4,
+        mapPayload: mapStandardPayload
+      },
+      contacto_esim_smb: {
+        label: '[contacto_esim_smb]',
+        hsmId: '1576882406938680',
+        actionName: 'contacto_esim_smb',
+        serviceId: 'linea_unica',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: STANDARD_FIELDS_4,
+        mapPayload: mapStandardPayload
+      },
+      facturaunificadaisla_smb: {
+        label: '[facturaunificadaisla_smb]',
+        hsmId: '1276906240965950',
+        actionName: 'facturaunificadaisla_smb',
+        serviceId: 'linea_unica',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: STANDARD_FIELDS_4,
+        mapPayload: mapStandardPayload
+      },
+      islahightech_smb: {
+        label: '[islahightech_smb]',
+        hsmId: '1995968251263700',
+        actionName: 'islahightech_smb',
+        serviceId: 'linea_unica',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: STANDARD_FIELDS_4,
+        mapPayload: mapStandardPayload
+      },
+      islamigra_smb: {
+        label: '[islamigra_smb]',
+        hsmId: '2724302991244220',
+        actionName: 'islamigra_smb',
+        serviceId: 'linea_unica',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: STANDARD_FIELDS_4,
+        mapPayload: mapStandardPayload
+      },
+      contactoonboarding_smb: {
+        label: '[contactoonboarding_smb]',
+        hsmId: '961674983211498',
+        actionName: 'contactoonboarding_smb',
+        serviceId: 'linea_unica',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: STANDARD_FIELDS_4,
+        mapPayload: mapStandardPayload
+      },
+      contacto_retencion_smb: {
+        label: '[contacto_retencion_smb]',
+        hsmId: '4280269642215400',
+        actionName: 'contacto_retencion_smb',
+        serviceId: 'linea_unica',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: STANDARD_FIELDS_4,
+        mapPayload: mapStandardPayload
+      },
+      soportetecnifofan_smb: {
+        label: '[soportetecnifofan_smb]',
+        hsmId: '952611163965547',
+        actionName: 'soportetecnifofan_smb',
+        serviceId: 'linea_unica',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: STANDARD_FIELDS_4,
+        mapPayload: mapStandardPayload
+      },
+      soportetecnicolegados_smb: {
+        label: '[soportetecnicolegados_smb]',
+        hsmId: '1256351303276180',
+        actionName: 'soportetecnicolegados_smb',
+        serviceId: 'linea_unica',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: STANDARD_FIELDS_4,
+        mapPayload: mapStandardPayload
+      },
+      solucionesdigitales_smb: {
+        label: '[solucionesdigitales_smb]',
+        hsmId: '1461887682174220',
+        actionName: 'solucionesdigitales_smb',
+        serviceId: 'linea_unica',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: STANDARD_FIELDS_4,
+        mapPayload: mapStandardPayload
+      },
+      regularizacion_cuil_smb: {
+        label: '[regularizacion_cuil_smb]',
+        hsmId: '3377198925790390',
+        actionName: 'regularizacion_cuil_smb',
+        serviceId: 'linea_unica',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: [
+          { id: 'telefono', label: 'Numero de Telefono', full: true, type: 'text' },
+          { id: 'nroDoc', label: 'Numero de CUIL', full: true, type: 'text' }
+        ],
+        mapPayload: (v) => ({
+          C1: v.nroDoc || ''
+        })
+      },
+
+      // --- TEMPLATES DE LÍNEA ÚNICA (Solo Supervisores) ---
+      tkcompraonboardingcu_smb: {
+        label: '[tkcompraonboardingcu_smb]',
+        hsmId: '1529690818356300',
+        actionName: 'tkcompraonboardingcu_smb',
+        serviceId: 'linea_unica',
+        allowedRoles: ['SUPERVISOR'],
+        fields: [
+          { id: 'telefono', label: 'Numero de Telefono', full: true, type: 'text' },
+          { id: 'nroDoc', label: 'Numero de CUIT', full: true, type: 'text' },
+          { id: 'nombre', label: 'Razon Social', full: true, type: 'text' },
+          { id: 'fecha', label: 'Fecha emision de la factura', full: false, type: 'text' }
+        ],
+        mapPayload: (v) => ({
+          C1: v.nroDoc || '',
+          C2: v.nombre || '',
+          C3: v.fecha || ''
+        })
+      }
+
+      // --- EJEMPLO DE TEMPLATES PARA SERVICIO "ventas" ---
+      /*
+      ventas_ejemplo_agente: {
+        label: '[ventas_ejemplo_agente]',
+        hsmId: '000000000000000',
+        actionName: 'ventas_ejemplo_agente',
+        serviceId: 'ventas',
+        allowedRoles: ['AGENTE', 'SUPERVISOR'],
+        fields: STANDARD_FIELDS_4,
+        mapPayload: mapStandardPayload
+      }
+      */
+    };
+
+    /**
+     * =========================================================================
+     * 3. ESTADO DE LA APLICACIÓN Y REFERENCIAS DOM
+     * =========================================================================
+     */
+    const servicioSelectEl = document.getElementById('servicioSelect');
+    const managementContainerEl = document.getElementById('managementContainer');
+    const tipoGestionEl = document.getElementById('tipoGestion');
+    const dynamicFieldsEl = document.getElementById('dynamicFields');
+    const genesysUserEl = document.getElementById('genesysUser');
+    const genesysRolesEl = document.getElementById('genesysRoles');
+    const accessAlertEl = document.getElementById('accessAlert');
+    const btnAceptarEl = document.getElementById('btnAceptar');
+    const debugLogEl = document.getElementById('debugLog');
+
+    let apiClient = null;
+    let clientApp = null;
+    let regionHost = null;
+    let userSkillGroups = [];
+    let activeRoleKeys = []; // Ej: ['AGENTE'] o ['SUPERVISOR']
+
+    /**
+     * =========================================================================
+     * 4. UTILIDADES DE UI, TOAST Y DEBUG
+     * =========================================================================
+     */
+    function logDebug(message, data) {
+      const timestamp = new Date().toLocaleTimeString();
+      let text = `[${timestamp}] ${message}`;
+
+      if (typeof data !== 'undefined') {
+        try {
+          text += '\n' + JSON.stringify(data, null, 2);
+        } catch (err) {
+          text += '\n' + String(data);
+        }
+      }
+
+      console.log(message, data ?? '');
+      debugLogEl.textContent = `${text}\n\n${debugLogEl.textContent}`;
+    }
+
+    function showAlertBanner(message) {
+      if (!message) {
+        accessAlertEl.classList.add('hidden');
+        accessAlertEl.textContent = '';
+        return;
+      }
+      accessAlertEl.textContent = message;
+      accessAlertEl.classList.remove('hidden');
+    }
+
+    function notifyAgent(title, message, type = 'info') {
+      if (clientApp && clientApp.alerting) {
+        try {
+          clientApp.alerting.showToastPopup(title, message, { type });
+          return;
+        } catch (e) {
+          logDebug('No se pudo mostrar ToastPopup nativo', e.message);
+        }
+      }
+      showAlertBanner(`${title}: ${message}`);
+    }
+
+    function getFieldValue(id) {
+      const el = document.getElementById(id);
+      return el ? el.value.trim() : '';
+    }
+
+    function getFormValues() {
+      return {
+        serviceId: servicioSelectEl.value,
+        tipo: tipoGestionEl.value,
+        telefono: getFieldValue('telefono'),
+        nombre: getFieldValue('nombre'),
+        mensajeOpcional: getFieldValue('mensajeOpcional'),
+        idGestion: getFieldValue('idGestion'),
+        nroDoc: getFieldValue('nroDoc'),
+        fecha: getFieldValue('fecha')
+      };
+    }
+
+    /**
+     * =========================================================================
+     * 5. CONTROL DE ACCESO POR SKILL GROUPS
+     * =========================================================================
+     */
+    function userHasSkillGroup(targetIdOrName) {
+      if (!targetIdOrName) return false;
+      const normalizedTarget = targetIdOrName.trim().toLowerCase();
+      return userSkillGroups.some(sg =>
+        (sg.id && sg.id.toLowerCase() === normalizedTarget) ||
+        (sg.name && sg.name.trim().toLowerCase() === normalizedTarget)
+      );
+    }
+
+    function evaluateUserRoles() {
+      const detected = [];
+      for (const [roleKey, skillGroupIdentifier] of Object.entries(ROLE_SKILL_GROUPS)) {
+        if (userHasSkillGroup(skillGroupIdentifier)) {
+          detected.push(roleKey);
+        }
+      }
+      activeRoleKeys = detected;
+
+      if (detected.length > 0) {
+        genesysRolesEl.innerHTML = detected
+          .map(r => `<span class="badge">${r}</span>`)
+          .join('');
+      } else {
+        genesysRolesEl.textContent = 'Sin rol HSM asignado';
+      }
+
+      logDebug('Roles evaluados desde Skill Groups', { detected });
+    }
+
+    function populateAllowedServices() {
+      const allowedServices = SERVICES_CONFIG.filter(svc =>
+        userHasSkillGroup(svc.requiredSkillGroup)
+      );
+
+      logDebug('Servicios autorizados para el usuario', allowedServices);
+
+      servicioSelectEl.innerHTML = '';
+
+      if (allowedServices.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Sin servicios asignados';
+        servicioSelectEl.appendChild(opt);
+        servicioSelectEl.disabled = true;
+        showAlertBanner('No tienes Skill Groups asignados para operar líneas de envío HSM.');
+        return;
+      }
+
+      showAlertBanner('');
+      servicioSelectEl.disabled = false;
+
+      // Placeholder inicial para obligar elección explícita si hay 1 o más servicios
+      const defaultOpt = document.createElement('option');
+      defaultOpt.value = '';
+      defaultOpt.textContent = '-- Seleccione un servicio --';
+      servicioSelectEl.appendChild(defaultOpt);
+
+      allowedServices.forEach(svc => {
+        const opt = document.createElement('option');
+        opt.value = svc.id;
+        opt.textContent = svc.label;
+        servicioSelectEl.appendChild(opt);
+      });
+    }
+
+    function populateFilteredTemplates(selectedServiceId) {
+      tipoGestionEl.innerHTML = '';
+      dynamicFieldsEl.innerHTML = '';
+
+      if (!selectedServiceId) {
+        managementContainerEl.classList.add('hidden');
+        return;
+      }
+
+      managementContainerEl.classList.remove('hidden');
+
+      // Doble control:
+      // 1) Pertenece al servicio seleccionado
+      // 2) El usuario tiene al menos un Skill Group de rol permitido por el template
+      const matchingEntries = Object.entries(TEMPLATE_CATALOG).filter(([key, tpl]) => {
+        const matchesService = tpl.serviceId === selectedServiceId;
+        const matchesRole = tpl.allowedRoles.some(role => activeRoleKeys.includes(role));
+        return matchesService && matchesRole;
+      });
+
+      logDebug('Templates filtrados (Doble Control)', {
+        selectedServiceId,
+        activeRoleKeys,
+        cantidad: matchingEntries.length,
+        templates: matchingEntries.map(([k]) => k)
+      });
+
+      if (matchingEntries.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Sin templates disponibles para tu perfil en este servicio';
+        tipoGestionEl.appendChild(opt);
+        tipoGestionEl.disabled = true;
+        btnAceptarEl.disabled = true;
+        return;
+      }
+
+      tipoGestionEl.disabled = false;
+      btnAceptarEl.disabled = false;
+
+      matchingEntries.forEach(([key, tpl]) => {
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = tpl.label;
+        tipoGestionEl.appendChild(opt);
+      });
+
+      renderFields(tipoGestionEl.value);
+    }
+
+    function renderFields(templateKey) {
+      const tpl = TEMPLATE_CATALOG[templateKey];
+      if (!tpl) {
+        dynamicFieldsEl.innerHTML = '';
+        return;
+      }
+
+      dynamicFieldsEl.innerHTML = tpl.fields.map(field => `
+        <div class="field ${field.full ? 'full' : ''}">
+          <label for="${field.id}">${field.label}</label>
+          <input id="${field.id}" name="${field.id}" type="${field.type || 'text'}" autocomplete="off" />
+        </div>
+      `).join('');
+    }
+
+    /**
+     * =========================================================================
+     * 6. CONSTRUCCIÓN DE PAYLOAD Y EJECUCIÓN DE DATA ACTION
+     * =========================================================================
+     */
+    function buildPayload() {
+      const values = getFormValues();
+      const serviceObj = SERVICES_CONFIG.find(s => s.id === values.serviceId);
+      const templateObj = TEMPLATE_CATALOG[values.tipo];
+
+      if (!serviceObj) {
+        throw new Error('Debe seleccionar un servicio válido.');
+      }
+      if (!templateObj) {
+        throw new Error('Debe seleccionar un template válido.');
+      }
+
+      const datoPayload = templateObj.mapPayload(values);
+
+      return {
+        id: templateObj.hsmId,
+        name: templateObj.actionName,
+        from: serviceObj.phoneNumber,
+        to: values.telefono,
+        dato: JSON.stringify(datoPayload)
+      };
+    }
+
+    async function executeDataAction() {
+      const values = getFormValues();
+      logDebug('Formulario actual', values);
+
+      if (!values.serviceId) {
+        throw new Error('Debe seleccionar un Servicio');
+      }
+      if (!values.telefono) {
+        throw new Error('El campo Numero de Telefono es obligatorio');
+      }
+      if (!apiClient || !apiClient.authData?.accessToken) {
+        throw new Error('Sesión de Genesys Cloud no inicializada');
+      }
+
+      const token = apiClient.authData.accessToken;
+      const payload = buildPayload();
+      const apiHost = regionHost.startsWith('api.') ? regionHost : `api.${regionHost}`;
+      const url = `https://${apiHost}/api/v2/integrations/actions/${CONFIG.dataActionId}/execute`;
+
+      logDebug('Ejecutando Data Action', { url, payload });
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const rawText = await response.text();
+      let parsedBody;
+      try {
+        parsedBody = rawText ? JSON.parse(rawText) : null;
+      } catch (e) {
+        parsedBody = rawText;
+      }
+
+      logDebug('Respuesta HTTP del Data Action', {
+        ok: response.ok,
+        status: response.status,
+        body: parsedBody
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} ${response.statusText}`);
+      }
+
+      return parsedBody;
+    }
+
+    /**
+     * =========================================================================
+     * 7. INICIALIZACIÓN GENESYS CLOUD (CLIENT APP SDK + OAUTH PKCE + SKILLGROUPS)
+     * =========================================================================
+     */
+    async function fetchUserSkillGroups(userId, token) {
+      const apiHost = regionHost.startsWith('api.') ? regionHost : `api.${regionHost}`;
+      const url = `https://${apiHost}/api/v2/users/${encodeURIComponent(userId)}/skillgroups?pageSize=100`;
+
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`Error al obtener skillgroups (${response.status}): ${errText}`);
+      }
+
+      const data = await response.json();
+      return data.entities || [];
+    }
+
+    async function initGenesys() {
+      try {
+        // 1. Inicializar ClientApp SDK si está dentro de Genesys Cloud
+        const urlParams = new URLSearchParams(window.location.search);
+        const gcHostOrigin = urlParams.get('gcHostOrigin');
+        const gcTargetEnv = urlParams.get('gcTargetEnv');
+
+        if (window.purecloud?.apps?.ClientApp) {
+          clientApp = new window.purecloud.apps.ClientApp({
+            gcHostOrigin: gcHostOrigin || undefined,
+            gcTargetEnv: gcTargetEnv || undefined
+          });
+          clientApp.lifecycle.bootstrapped();
+          logDebug('ClientApp SDK bootstrapped OK', { gcHostOrigin, gcTargetEnv });
+        }
+
+        // 2. Configurar Platform API SDK
+        const platformClient = window.platformClient || (window.require ? window.require('platformClient') : null);
+        if (!platformClient) {
+          throw new Error('No se encontró platformClient en la página');
+        }
+
+        apiClient = platformClient.ApiClient.instance;
+        const usersApi = new platformClient.UsersApi();
+
+        // Resolver región dinámicamente por gcTargetEnv o fallback a CONFIG
+        regionHost = gcTargetEnv || platformClient.PureCloudRegionHosts[CONFIG.defaultEnvironmentKey];
+        apiClient.setEnvironment(regionHost);
+        logDebug('Región configurada', { regionHost });
+
+        // 3. Autenticación OAuth PKCE
+        await apiClient.loginPKCEGrant(CONFIG.clientId, CONFIG.redirectUri);
+        const token = apiClient.authData.accessToken;
+        logDebug('Login PKCE OK');
+
+        // 4. Obtener datos del usuario autenticado
+        const me = await usersApi.getUsersMe();
+        genesysUserEl.textContent = `${me.name || me.username} (${me.id})`;
+        logDebug('Usuario autenticado', { id: me.id, name: me.name, email: me.email });
+
+        // 5. Obtener Skill Groups del usuario: GET /api/v2/users/{userId}/skillgroups
+        userSkillGroups = await fetchUserSkillGroups(me.id, token);
+        logDebug('Skill Groups del usuario obtenidos', userSkillGroups);
+
+        // 6. Evaluar roles y poblar servicios disponibles
+        evaluateUserRoles();
+        populateAllowedServices();
+
+      } catch (error) {
+        console.error(error);
+        genesysUserEl.textContent = 'Error de inicialización';
+        showAlertBanner('Error al conectar con Genesys Cloud: ' + (error.message || String(error)));
+        logDebug('Error crítico en initGenesys', {
+          message: error.message,
+          stack: error.stack
+        });
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 8. EVENT LISTENERS
+     * =========================================================================
+     */
+    servicioSelectEl.addEventListener('change', (event) => {
+      const selectedServiceId = event.target.value;
+      logDebug('Servicio seleccionado', { selectedServiceId });
+      populateFilteredTemplates(selectedServiceId);
+    });
+
+    tipoGestionEl.addEventListener('change', (event) => {
+      const selectedTemplate = event.target.value;
+      renderFields(selectedTemplate);
+      logDebug('Template seleccionado', {
+        template: selectedTemplate,
+        config: TEMPLATE_CATALOG[selectedTemplate]
+      });
+    });
+
+    btnAceptarEl.addEventListener('click', async () => {
+      btnAceptarEl.disabled = true;
+      try {
+        logDebug('Iniciando envío de HSM');
+        await executeDataAction();
+        notifyAgent('Envío exitoso', 'El HSM se envió correctamente.', 'success');
+      } catch (error) {
+        console.error(error);
+        logDebug('Error al ejecutar el Data Action', { message: error.message });
+        notifyAgent('Error de envío', error.message || 'No se pudo ejecutar el Data Action.', 'error');
+      } finally {
+        btnAceptarEl.disabled = false;
+      }
+    });
+
+    window.addEventListener('load', initGenesys);
+  </script>
+</body>
+</html>
