@@ -256,21 +256,21 @@
         label: 'Línea Única (5491171950001)',
         phoneNumber: '5491171950001',
 																				
-        requiredSkillGroup: '27f3780b-f807-426e-ad33-8802f189bc32' //'UVA_LINEA_UNICA_HSM'
+        requiredSkillGroup: '27f3780b-f807-426e-ad33-8802f189bc32' //'UVA_LINEA_UNICA_HSM' - USK_LINEA_UNICA_HSM
       },
       {
         id: 'ventas',
         label: 'Línea Ventas (5491126222222)',
         phoneNumber: '5491126222222',
 																				
-        requiredSkillGroup: 'ae998fbc-ae9d-4625-a14e-bf0d5de58daf' //'UVA_LINEA_VENTAS_HSM'
+        requiredSkillGroup: 'ae998fbc-ae9d-4625-a14e-bf0d5de58daf' //'UVA_LINEA_VENTAS_HSM' - USK_LINEA_VENTAS_HSM
       }
     ];
 
     // Perfiles / Roles y su Skill Group correspondiente en Genesys Cloud
     const ROLE_SKILL_GROUPS = {
-      AGENTE: '04fdc642-9609-4007-9f2c-798030728640', //'UVA_AGENTE_HSM'
-      SUPERVISOR: 'e450eaa6-e61c-4ac4-b116-a3b77ae178cb' //'UVA_SUPERVISOR_HSM'
+      AGENTE: '04fdc642-9609-4007-9f2c-798030728640', //'UVA_AGENTE_HSM' - USK_AGENTE_HSM
+      SUPERVISOR: 'e450eaa6-e61c-4ac4-b116-a3b77ae178cb' //'UVA_SUPERVISOR_HSM' - USK_SUPERVISOR_HSM
     };
 
     /**
@@ -481,7 +481,7 @@
       // =======================================================================
       aseguramientosd_smb: {
         label: '[aseguramientosd_smb]',
-        hsmId: '1633077734484930',
+        hsmId: '1633077734484932',
         actionName: 'aseguramientosd_smb',
         serviceId: 'ventas',
         allowedRoles: ['AGENTE', 'SUPERVISOR'],
@@ -490,7 +490,7 @@
       },
       continuar_gestion_altovalor_smb: {
         label: '[continuar_gestion_altovalor_smb]',
-        hsmId: '1816781072351640',
+        hsmId: '1816781072351649',
         actionName: 'continuar_gestion_altovalor_smb',
         serviceId: 'ventas',
         allowedRoles: ['AGENTE', 'SUPERVISOR'],
@@ -508,7 +508,7 @@
       },
       continuar_porta_cat_smb: {
         label: '[continuar_porta_cat_smb]',
-        hsmId: '4334459916839790',
+        hsmId: '4334459916839798',
         actionName: 'continuar_porta_cat_smb',
         serviceId: 'ventas',
         allowedRoles: ['AGENTE', 'SUPERVISOR'],
@@ -517,7 +517,7 @@
       },
       continuar_porta_tlp_smb: {
         label: '[continuar_porta_tlp_smb]',
-        hsmId: '2037430320519120',
+        hsmId: '960316573233419',
         actionName: 'continuar_porta_tlp_smb',
         serviceId: 'ventas',
         allowedRoles: ['AGENTE', 'SUPERVISOR'],
@@ -526,7 +526,7 @@
       },
       medioybajovalorventas_smb: {
         label: '[medioybajovalorventas_smb]',
-        hsmId: '1365335515650580',
+        hsmId: '1365335515650584',
         actionName: 'medioybajovalorventas_smb',
         serviceId: 'ventas',
         allowedRoles: ['AGENTE', 'SUPERVISOR'],
@@ -537,7 +537,7 @@
       // --- TEMPLATES DE LÍNEA VENTAS (Solo Supervisores) ---
       apoderadopendiente_smb_hsm: {
         label: '[apoderadopendiente_smb_hsm]',
-        hsmId: '1861681418329250',
+        hsmId: '1861681418329255',
         actionName: 'apoderadopendiente_smb_hsm',
         serviceId: 'ventas',
         allowedRoles: ['SUPERVISOR'],
@@ -551,7 +551,7 @@
       },
       recontactoapoderado_smb_hsm: {
         label: '[recontactoapoderado_smb_hsm]',
-        hsmId: '1096833352797560',
+        hsmId: '1096833352797568',
         actionName: 'recontactoapoderado_smb_hsm',
         serviceId: 'ventas',
         allowedRoles: ['SUPERVISOR'],
@@ -576,7 +576,7 @@
       },
       documentacion_porta_smb: {
         label: '[documentacion_porta_smb]',
-        hsmId: '4358745641030130',
+        hsmId: '4358745641030131',
         actionName: 'documentacion_porta_smb',
         serviceId: 'ventas',
         allowedRoles: ['SUPERVISOR'],
