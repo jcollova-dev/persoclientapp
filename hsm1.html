@@ -324,7 +324,14 @@
       environmentKey: 'sa_east_1',
       dataActionId: 'custom_-_59a21384-a6f8-4f18-8d14-634e90e79d07',
       lineaWhatsapp: '5491171950001',
-      superGroup: 'bbac0e1f-0f4a-4885-9847-ca02b87ca130'
+      superGroups: [
+        'bbac0e1f-0f4a-4885-9847-ca02b87ca130', // HSM_LINEAUNICA_SUPER
+        'a8a8d525-fdc7-4fd0-b219-a7b8a7f8ea19', // GAPP_IDPCYB_GENESYSCLOUD_APEX_SUPER_OMNICANAL
+        '45d91967-9a52-4ca9-b63f-99b3ec35555a', // GAPP_IDPCYB_GENESYSCLOUD_CAT_SUPER_OMNICANAL
+        '4bdf6d7b-034a-4cc1-9992-30748e3a1b3b', // GAPP_IDPCYB_GENESYSCLOUD_INHOUSE_SUPER_OMNICANAL
+        '536987b5-33d7-4c28-b89e-6e7000fbb21c', // GAPP_IDPCYB_GENESYSCLOUD_KONECTA_SUPER_OMNICANAL
+        '9d8ec6af-b5b2-4951-864d-c635f8b7cf25' // GAPP_IDPCYB_GENESYSCLOUD_TELEPERFORMANCE_SUPER_OMNICANAL
+      ]
     };
 
     function logDebug(message, data) {
@@ -498,7 +505,7 @@
         genesysUserEl.textContent = genesysLoggedUserName;
         logDebug('Usuario autenticado', me);
         let groups = me.groups;
-        let obj = groups.findIndex(o => o.id === CONFIG.superGroup);
+        let obj = groups.findIndex(o => CONFIG.superGroups.includes(o.id));
         logDebug('Group', obj);
         if (obj >= 0) {
           var selectTemplate = document.getElementById("tipoGestion");
