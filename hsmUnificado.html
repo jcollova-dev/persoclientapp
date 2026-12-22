@@ -246,7 +246,7 @@
       clientId: '714cf85c-776b-45e9-8369-a16a7333ca5b',
       redirectUri: window.location.origin + window.location.pathname,
       defaultEnvironmentKey: 'sa_east_1',
-      dataActionId: 'custom_-_59a21384-a6f8-4f18-8d14-634e90e79d07'
+      dataActionId: 'custom_-_6e1baf46-86e3-4755-baf9-3bcec7852d4e'
     };
 
     // Servicios (Líneas de origen) y el Skill Group que habilita cada uno
@@ -362,7 +362,7 @@
       },
       contacto_esim_smb: {
         label: '[contacto_esim_smb]',
-        hsmId: '1576882406938680',
+        hsmId: '1576882406938683',
         actionName: 'contacto_esim_smb',
         serviceId: 'linea_unica',
         allowedRoles: ['AGENTE', 'SUPERVISOR'],
@@ -611,6 +611,8 @@
     let apiClient = null;
     let clientApp = null;
     let regionHost = null;
+    let genesysLoggedUserEmail = '';
+    let genesysLoggedUserDivision = '';
     let userSkillGroups = [];
     let activeRoleKeys = []; // Ej: ['AGENTE'] o ['SUPERVISOR']
 
@@ -826,6 +828,9 @@
       if (!templateObj) {
         throw new Error('Debe seleccionar un template válido.');
       }
+      if (!genesysLoggedUserEmail || !genesysLoggedUserDivision) {
+        throw new Error('No se pudo obtener el email o la división del usuario autenticado');
+      }
 
       const datoPayload = templateObj.mapPayload(values);
 
@@ -834,7 +839,9 @@
         name: templateObj.actionName,
         from: serviceObj.phoneNumber,
         to: values.telefono,
-        dato: JSON.stringify(datoPayload)
+        dato: JSON.stringify(datoPayload),
+        agentName: genesysLoggedUserEmail,
+        agentDiv: genesysLoggedUserDivision
       };
     }
 
@@ -952,6 +959,8 @@
 
         // 4. Obtener datos del usuario autenticado
         const me = await usersApi.getUsersMe();
+        genesysLoggedUserEmail = me.email || '';
+        genesysLoggedUserDivision = me.division && me.division.name || '';
         genesysUserEl.textContent = `${me.name || me.username} (${me.id})`;
         logDebug('Usuario autenticado', { id: me.id, name: me.name, email: me.email });
 

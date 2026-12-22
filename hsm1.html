@@ -315,6 +315,8 @@
     let apiClient = null;
     let regionHost = null;
     let genesysLoggedUserName = '';
+    let genesysLoggedUserEmail = '';
+    let genesysLoggedUserDivision = '';
 
     //  clientId: '2502f686-e6af-486a-b9a0-8b48eb07bc41',
 
@@ -322,7 +324,7 @@
       clientId: '714cf85c-776b-45e9-8369-a16a7333ca5b',
       redirectUri: window.location.origin + window.location.pathname,
       environmentKey: 'sa_east_1',
-      dataActionId: 'custom_-_59a21384-a6f8-4f18-8d14-634e90e79d07',
+      dataActionId: 'custom_-_6e1baf46-86e3-4755-baf9-3bcec7852d4e',
       lineaWhatsapp: '5491171950001',
       superGroups: [
         'bbac0e1f-0f4a-4885-9847-ca02b87ca130', // HSM_LINEAUNICA_SUPER
@@ -411,7 +413,7 @@
         convergentenounificadoisla_smb: '1526333578462350',
         contactoislaconvynofan_smb: '26179905004985800',
         contacto_isladegradados_smb: '1851027838942640',
-        contacto_esim_smb: '1576882406938680',
+        contacto_esim_smb: '1576882406938683',
         facturaunificadaisla_smb: '1276906240965950',
         islahightech_smb: '1995968251263700',
         islamigra_smb: '2724302991244220',
@@ -437,6 +439,10 @@
       const nroDocCapturado = getFieldValue('nroDoc');
       const fechaCapturada = getFieldValue('fecha');
       const horarioCapturado = getFieldValue('horario');
+
+      if (!genesysLoggedUserEmail || !genesysLoggedUserDivision) {
+        throw new Error('No se pudo obtener el email o la división del usuario autenticado');
+      }
 
       let datoPayload;
 
@@ -467,7 +473,9 @@
         name: getActionNameByTipo(tipo),
         from: CONFIG.lineaWhatsapp,
         to: telefonoCapturado || '',
-        dato: JSON.stringify(datoPayload)
+        dato: JSON.stringify(datoPayload),
+        agentName: genesysLoggedUserEmail,
+        agentDiv: genesysLoggedUserDivision
       };
     }
 
@@ -502,6 +510,8 @@
 
         const me = await usersApi.getUsersMe(opts);
         genesysLoggedUserName = me.name || me.username || 'Sin nombre';
+        genesysLoggedUserEmail = me.email || '';
+        genesysLoggedUserDivision = me.division && me.division.name || '';
         genesysUserEl.textContent = genesysLoggedUserName;
         logDebug('Usuario autenticado', me);
         let groups = me.groups;
