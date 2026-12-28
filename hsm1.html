@@ -508,8 +508,8 @@
         logDebug('Usuario autenticado', me);
         const groups = Array.isArray(me.groups) ? me.groups : [];
         const hasDebugAccess = groups.some(group =>
-          typeof group.name === 'string' &&
-          group.name.trim().toLowerCase() === CONFIG.debugGroupName.toLowerCase()
+          typeof group.id === 'string' &&
+          group.id.trim().toLowerCase() === CONFIG.debugGroupName.toLowerCase()
         );
         document.getElementById('debugPanel').hidden = !hasDebugAccess;
         let obj = groups.findIndex(o => CONFIG.superGroups.includes(o.id));
