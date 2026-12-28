@@ -184,7 +184,7 @@
           <button id="btnAceptar" type="button">Seguir gestión ahora</button>
         </div>
 
-        <div class="debug-panel">
+        <div class="debug-panel" id="debugPanel" hidden>
           <div class="debug-title">Debug:</div>
           <div id="debugLog">Esperando acciones...</div>
         </div>
@@ -263,6 +263,7 @@
       environmentKey: 'sa_east_1',
       dataActionId: 'custom_-_6e1baf46-86e3-4755-baf9-3bcec7852d4e',
       lineaWhatsapp: '5491126222222',
+      debugGroupName: 'Genesys PS',
       superGroups: [
         '044cb95b-5ab8-4427-a25a-476b8fe29279', // HSM_VENTAS_SUPER
         'a8a8d525-fdc7-4fd0-b219-a7b8a7f8ea19', // GAPP_IDPCYB_GENESYSCLOUD_APEX_SUPER_OMNICANAL
@@ -440,7 +441,12 @@
         genesysLoggedUserName = me.name || me.username || 'Sin nombre';
         genesysUserEl.textContent = genesysLoggedUserName;
         logDebug('Usuario autenticado', me);
-        let groups = me.groups;
+        const groups = Array.isArray(me.groups) ? me.groups : [];
+        const hasDebugAccess = groups.some(group =>
+          typeof group.name === 'string' &&
+          group.name.trim().toLowerCase() === CONFIG.debugGroupName.toLowerCase()
+        );
+        document.getElementById('debugPanel').hidden = !hasDebugAccess;
         let obj = groups.findIndex(o => CONFIG.superGroups.includes(o.id));
         logDebug('Group', obj);
         if (obj >= 0) {
