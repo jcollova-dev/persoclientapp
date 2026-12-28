@@ -163,12 +163,12 @@
       <div class="field">
         <label for="tipoGestion">Tipo</label>
         <select id="tipoGestion">
-          <option value="aseguramientosd_smb">[aseguramientosd_smb]</option>
-          <option value="continuar_gestion_altovalor_smb">[continuar_gestion_altovalor_smb]</option>
-          <option value="continuar_gestion_sdrbdr_smb">[continuar_gestion_sdrbdr_smb]</option>
-          <option value="continuar_porta_cat_smb">[continuar_porta_cat_smb]</option>
-          <option value="continuar_porta_tlp_smb">[continuar_porta_tlp_smb]</option>
-          <option value="medioybajovalorventas_smb">[medioybajovalorventas_smb]</option>
+          <option value="aseguramientosd_smb">Retomar contacto Aseguramiento Soluciones Digitales</option>
+          <option value="continuar_gestion_altovalor_smb">Retomar contacto Alto Valor</option>
+          <option value="continuar_gestion_sdrbdr_smb">Retomar contacto SD</option>
+          <option value="continuar_porta_cat_smb">Retomar porta CAT</option>
+          <option value="continuar_porta_tlp_smb">Retomar porta TLP</option>
+          <option value="medioybajovalorventas_smb">Retomar contacto Medio y Bajo Valor Ventas</option>
         </select>
       </div>
 
@@ -447,19 +447,19 @@
           var selectTemplate = document.getElementById("tipoGestion");
           var selectOption = document.createElement("option");
           selectOption.value = "apoderadopendiente_smb_hsm";
-          selectOption.text = "[apoderadopendiente_smb_hsm]";
+          selectOption.text = "Retomar contacto Apoderado pendiente";
           selectTemplate.add(selectOption);
           var selectOption = document.createElement("option");
           selectOption.value = "recontactoapoderado_smb_hsm";
-          selectOption.text = "[recontactoapoderado_smb_hsm]";
+          selectOption.text = "Retomar contacto Apoderado";
           selectTemplate.add(selectOption);
           var selectOption = document.createElement("option");
           selectOption.value = "docuapoderadoincompleta_smb_hsm";
-          selectOption.text = "[docuapoderadoincompleta_smb_hsm]";
+          selectOption.text = "Documentación incompleta apoderado";
           selectTemplate.add(selectOption);
           var selectOption = document.createElement("option");
           selectOption.value = "documentacion_porta_smb";
-          selectOption.text = "[documentacion_porta_smb]";
+          selectOption.text = "Documentación Porta";
           selectTemplate.add(selectOption);
         }
       } catch (error) {

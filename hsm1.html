@@ -163,22 +163,21 @@
       <div class="field">
         <label for="tipoGestion">Tipo</label>
         <select id="tipoGestion">
-          <option value="isla_altovalortop_smb">[isla_altovalortop_smb]</option>
-          <option value="contacto_altovalor">[contacto_altovalor]</option>
-          <option value="regularizacion_cuil_smb">[regularizacion_cuil_smb]</option>
-          <option value="catityapoderadoisla_smb">[catityapoderadoisla_smb]</option>
-          <option value="convergentenounificadoisla_smb">[convergentenounificadoisla_smb]</option>
-          <option value="contactoislaconvynofan_smb">[contactoislaconvynofan_smb]</option>
-          <option value="contacto_isladegradados_smb">[contacto_isladegradados_smb]</option>
-          <option value="contacto_esim_smb">[contacto_esim_smb]</option>
-          <option value="facturaunificadaisla_smb">[facturaunificadaisla_smb]</option>
-          <option value="islahightech_smb">[islahightech_smb]</option>
-          <option value="islamigra_smb">[islamigra_smb]</option>
-          <option value="contactoonboarding_smb">[contactoonboarding_smb]</option>
-          <option value="contacto_retencion_smb">[contacto_retencion_smb]</option>
-          <option value="soportetecnifofan_smb">[soportetecnifofan_smb]</option>
-          <option value="soportetecnicolegados_smb">[soportetecnicolegados_smb]</option>
-          <option value="solucionesdigitales_smb">[solucionesdigitales_smb]</option>
+          <option value="isla_altovalortop_smb">Retomar contacto Alto Valor Top</option>
+          <option value="contacto_altovalor">Retomar contacto Alto Valor</option>
+          <option value="regularizacion_cuil_smb">Campaña regularización CUIL</option>
+          <option value="catityapoderadoisla_smb">Retomar contacto Catit y Apoderado</option>
+          <option value="convergentenounificadoisla_smb">Retomar contacto Convergente no Unificado</option>
+          <option value="contactoislaconvynofan_smb">Retomar contacto Convergente y No Fan</option>
+          <option value="contacto_esim_smb">Retomar contacto eSIM</option>
+          <option value="facturaunificadaisla_smb">Retomar contacto Factura Unificada</option>
+          <option value="islahightech_smb">Retomar contacto Soporte Móvil</option>
+          <option value="islamigra_smb">Retomar contacto Migra</option>
+          <option value="contactoonboarding_smb">Retomar contacto Onboarding</option>
+          <option value="contacto_retencion_smb">Retomar contacto Retención</option>
+          <option value="soportetecnifofan_smb">Retomar contacto Soporte Alto Valor</option>
+          <option value="soportetecnicolegados_smb">Retomar contacto Soporte Medio y Bajo Valor</option>
+          <option value="solucionesdigitales_smb">Retomar contacto Soluciones Digitales</option>
         </select>
       </div>
 
@@ -229,12 +228,6 @@
         { id: 'mensajeOpcional', label: 'Motivo de contacto', full: false, type: 'text' }
       ],
       contactoislaconvynofan_smb: [
-        { id: 'telefono', label: 'Numero de Telefono', full: true, type: 'text' },
-        { id: 'nombre', label: 'Razon Social', full: true, type: 'text' },
-        { id: 'idGestion', label: 'Numero de gestion', full: true, type: 'text' },
-        { id: 'mensajeOpcional', label: 'Motivo de contacto', full: false, type: 'text' }
-      ],
-      contacto_isladegradados_smb: [
         { id: 'telefono', label: 'Numero de Telefono', full: true, type: 'text' },
         { id: 'nombre', label: 'Razon Social', full: true, type: 'text' },
         { id: 'idGestion', label: 'Numero de gestion', full: true, type: 'text' },
@@ -388,7 +381,6 @@
         catityapoderadoisla_smb: 'catityapoderadoisla_smb',
         convergentenounificadoisla_smb: 'convergentenounificadoisla_smb',
         contactoislaconvynofan_smb: 'contactoislaconvynofan_smb',
-        contacto_isladegradados_smb: 'contacto_isladegradados_smb',
         contacto_esim_smb: 'contacto_esim_smb',
         facturaunificadaisla_smb: 'facturaunificadaisla_smb',
         islahightech_smb: 'islahightech_smb',
@@ -412,7 +404,6 @@
         catityapoderadoisla_smb: '2161162031290710',
         convergentenounificadoisla_smb: '1526333578462350',
         contactoislaconvynofan_smb: '26179905004985800',
-        contacto_isladegradados_smb: '1851027838942640',
         contacto_esim_smb: '1576882406938683',
         facturaunificadaisla_smb: '1276906240965950',
         islahightech_smb: '1995968251263700',
@@ -446,7 +437,7 @@
 
       let datoPayload;
 
-      if (tipo === 'isla_altovalortop_smb' || tipo === 'contacto_altovalor' || tipo === 'catityapoderadoisla_smb' || tipo === 'convergentenounificadoisla_smb' || tipo === 'contactoislaconvynofan_smb' || tipo === 'contacto_isladegradados_smb' || tipo === 'contacto_esim_smb' || tipo === 'facturaunificadaisla_smb' || tipo === 'islahightech_smb' || tipo === 'islamigra_smb' || tipo === 'contactoonboarding_smb' || tipo === 'contacto_retencion_smb' || tipo === 'soportetecnifofan_smb' || tipo === 'soportetecnicolegados_smb' || tipo === 'solucionesdigitales_smb') {
+      if (tipo === 'isla_altovalortop_smb' || tipo === 'contacto_altovalor' || tipo === 'catityapoderadoisla_smb' || tipo === 'convergentenounificadoisla_smb' || tipo === 'contactoislaconvynofan_smb' || tipo === 'contacto_esim_smb' || tipo === 'facturaunificadaisla_smb' || tipo === 'islahightech_smb' || tipo === 'islamigra_smb' || tipo === 'contactoonboarding_smb' || tipo === 'contacto_retencion_smb' || tipo === 'soportetecnifofan_smb' || tipo === 'soportetecnicolegados_smb' || tipo === 'solucionesdigitales_smb') {
         datoPayload = {
           C1: nombreCapturado || '',
           C2: idGestionCapturado || '',
@@ -521,7 +512,7 @@
           var selectTemplate = document.getElementById("tipoGestion");
           var selectOption = document.createElement("option");
           selectOption.value = "tkcompraonboardingcu_smb";
-          selectOption.text = "[tkcompraonboardingcu_smb]";
+          selectOption.text = "Ticket de Compra Comunicaciones Unificadas";
           selectTemplate.add(selectOption);
         }
       } catch (error) {
