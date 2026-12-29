@@ -189,6 +189,8 @@
           <span id="genesysUser">Cargando...</span>
         </div>
 
+        <button id="btnGenesysLogin" type="button" hidden>Iniciar sesión con Genesys</button>
+
         <div class="actions">
           <button id="btnAceptar" type="button">Seguir gestión ahora</button>
         </div>
@@ -303,10 +305,14 @@
     const dynamicFieldsEl = document.getElementById('dynamicFields');
     const genesysUserEl = document.getElementById('genesysUser');
     const btnAceptarEl = document.getElementById('btnAceptar');
+    const btnGenesysLoginEl = document.getElementById('btnGenesysLogin');
     const debugLogEl = document.getElementById('debugLog');
 
     let apiClient = null;
+    let usersApi = null;
     let regionHost = null;
+    let genesysAccessToken = '';
+    let authPopup = null;
     let genesysLoggedUserName = '';
     let genesysLoggedUserEmail = '';
     let genesysLoggedUserDivision = '';
@@ -345,6 +351,196 @@
       console.log(message, data ?? '');
       debugLogEl.textContent = `${text}\n\n${debugLogEl.textContent}`;
     }
+
+    function encodeBase64Url(bytes) {
+      let binary = '';
+      bytes.forEach(byte => {
+        binary += String.fromCharCode(byte);
+      });
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+    }
+
+    function createRandomBase64Url(byteLength) {
+      const bytes = new Uint8Array(byteLength);
+      window.crypto.getRandomValues(bytes);
+      return encodeBase64Url(bytes);
+    }
+
+    async function createPkceChallenge(verifier) {
+      const data = new TextEncoder().encode(verifier);
+      const digest = await window.crypto.subtle.digest('SHA-256', data);
+      return encodeBase64Url(new Uint8Array(digest));
+    }
+
+    function getAuthUrl() {
+      const authUrl = apiClient && apiClient.config && apiClient.config.authUrl;
+      if (!authUrl) {
+        throw new Error('No se encontró la URL de autenticación de Genesys');
+      }
+      return authUrl.replace(/\/+$/, '');
+    }
+
+    function isGenesysAuthCallback() {
+      const params = new URLSearchParams(window.location.search);
+      return params.has('code') || params.has('error');
+    }
+
+    async function openGenesysLoginPopup() {
+      const popup = window.open(
+        'about:blank',
+        'genesys_auth_popup',
+        'width=600,height=750,menubar=no,toolbar=no,location=yes,status=no'
+      );
+      if (!popup) {
+        throw new Error('No se pudo abrir el popup de Genesys. Habilitá las ventanas emergentes para este sitio.');
+      }
+
+      authPopup = popup;
+      const verifierPrefix = `genesys_pkce_verifier:${CONFIG.clientId}:`;
+      const state = createRandomBase64Url(32);
+      const verifier = createRandomBase64Url(64);
+      const verifierKey = verifierPrefix + state;
+
+      const closeMonitor = window.setInterval(() => {
+        if (popup.closed) {
+          window.clearInterval(closeMonitor);
+          localStorage.removeItem(verifierKey);
+          if (authPopup === popup) {
+            btnGenesysLoginEl.hidden = false;
+            genesysUserEl.textContent = 'El popup se cerró antes de completar el login.';
+          }
+        }
+      }, 500);
+
+      try {
+        localStorage.setItem(verifierKey, verifier);
+        const challenge = await createPkceChallenge(verifier);
+        const params = new URLSearchParams({
+          response_type: 'code',
+          client_id: CONFIG.clientId,
+          redirect_uri: CONFIG.redirectUri,
+          code_challenge: challenge,
+          code_challenge_method: 'S256',
+          state
+        });
+        popup.location.replace(`${getAuthUrl()}/oauth/authorize?${params.toString()}`);
+        popup.focus();
+        logDebug('Popup de autenticación abierto', { redirectUri: CONFIG.redirectUri });
+      } catch (error) {
+        localStorage.removeItem(verifierKey);
+        popup.close();
+        authPopup = null;
+        throw error;
+      }
+    }
+
+    async function completeGenesysAuthCallback() {
+      const params = new URLSearchParams(window.location.search);
+      const oauthError = params.get('error');
+      if (oauthError) {
+        throw new Error(params.get('error_description') || `Genesys rechazó el login: ${oauthError}`);
+      }
+
+      const code = params.get('code');
+      const state = params.get('state');
+      if (!code || !state) {
+        throw new Error('La respuesta de autenticación no contiene code o state');
+      }
+
+      const verifierKey = `genesys_pkce_verifier:${CONFIG.clientId}:${state}`;
+      const verifier = localStorage.getItem(verifierKey);
+      if (!verifier) {
+        throw new Error('No se encontró el verificador PKCE para esta autenticación');
+      }
+
+      const body = new URLSearchParams({
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: CONFIG.redirectUri,
+        client_id: CONFIG.clientId,
+        code_verifier: verifier
+      });
+      const response = await fetch(`${getAuthUrl()}/oauth/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body
+      });
+      if (!response.ok) {
+        throw new Error(`No se pudo completar el login de Genesys (HTTP ${response.status})`);
+      }
+
+      const authData = await response.json();
+      if (!authData.access_token) {
+        throw new Error('La respuesta de Genesys no contiene un access token');
+      }
+
+      localStorage.removeItem(verifierKey);
+      localStorage.setItem(`genesys_access_token:${CONFIG.clientId}`, authData.access_token);
+      if (!window.opener || window.opener === window) {
+        throw new Error('El callback de autenticación no fue abierto desde la aplicación');
+      }
+
+      window.opener.postMessage({
+        type: 'GENESYS_AUTH_OK',
+        accessToken: authData.access_token
+      }, window.location.origin);
+      window.close();
+    }
+
+    async function loadGenesysUser() {
+      const me = await usersApi.getUsersMe({ expand: ['groups'] });
+      genesysLoggedUserName = me.name || me.username || 'Sin nombre';
+      genesysLoggedUserEmail = me.email || '';
+      genesysLoggedUserDivision = me.division && me.division.name || '';
+      genesysUserEl.textContent = genesysLoggedUserName;
+      btnGenesysLoginEl.hidden = true;
+      logDebug('Usuario autenticado', me);
+
+      const groups = Array.isArray(me.groups) ? me.groups : [];
+      const hasDebugAccess = groups.some(group =>
+        typeof group.id === 'string' &&
+        group.id.trim().toLowerCase() === CONFIG.debugGroupName.toLowerCase()
+      );
+      document.getElementById('debugPanel').hidden = !hasDebugAccess;
+      const hasSuperGroup = groups.some(group => CONFIG.superGroups.includes(group.id));
+      if (hasSuperGroup && !document.querySelector('#tipoGestion option[value="tkcompraonboardingcu_smb"]')) {
+        const selectOption = document.createElement('option');
+        selectOption.value = 'tkcompraonboardingcu_smb';
+        selectOption.text = 'Ticket de Compra Comunicaciones Unificadas';
+        tipoGestionEl.add(selectOption);
+      }
+    }
+
+    async function activateGenesysSession(accessToken) {
+      genesysAccessToken = accessToken;
+      apiClient.setAccessToken(accessToken);
+      localStorage.setItem(`genesys_access_token:${CONFIG.clientId}`, accessToken);
+      await loadGenesysUser();
+    }
+
+    window.addEventListener('message', async (event) => {
+      if (event.origin !== window.location.origin || event.source !== authPopup) {
+        return;
+      }
+
+      if (event.data && event.data.type === 'GENESYS_AUTH_OK' && event.data.accessToken) {
+        authPopup = null;
+        try {
+          logDebug('Autenticación popup completada');
+          await activateGenesysSession(event.data.accessToken);
+        } catch (error) {
+          console.error(error);
+          genesysUserEl.textContent = 'Error: ' + (error.message || String(error));
+          btnGenesysLoginEl.hidden = false;
+          logDebug('Error al cargar el usuario autenticado', { message: error.message });
+        }
+      } else if (event.data && event.data.type === 'GENESYS_AUTH_ERROR') {
+        genesysUserEl.textContent = 'Error: ' + event.data.message;
+        btnGenesysLoginEl.hidden = false;
+        authPopup = null;
+        logDebug('Error en el popup de autenticación', { message: event.data.message });
+      }
+    });
 
     function renderFields(type) {
       const fields = templates[type] || [];
@@ -472,6 +668,7 @@
     }
 
     async function initGenesys() {
+      const isAuthCallback = isGenesysAuthCallback();
       try {
         logDebug('Inicializando Genesys Cloud');
 
@@ -481,7 +678,7 @@
         }
 
         apiClient = platformClient.ApiClient.instance;
-        const usersApi = new platformClient.UsersApi();
+        usersApi = new platformClient.UsersApi();
 
         regionHost = platformClient.PureCloudRegionHosts[CONFIG.environmentKey];
         if (!regionHost) {
@@ -491,39 +688,42 @@
         apiClient.setEnvironment(regionHost);
         logDebug('Región configurada', { environmentKey: CONFIG.environmentKey, host: regionHost });
 
-        //await apiClient.loginImplicitGrant(CONFIG.clientId, CONFIG.redirectUri);
-        await apiClient.loginPKCEGrant(CONFIG.clientId, CONFIG.redirectUri);
-
-        logDebug('Login OK');
-
-        let opts = {
-          'expand': ["groups"] // [String] | Which fields, if any, to expand.
-        };
-
-        const me = await usersApi.getUsersMe(opts);
-        genesysLoggedUserName = me.name || me.username || 'Sin nombre';
-        genesysLoggedUserEmail = me.email || '';
-        genesysLoggedUserDivision = me.division && me.division.name || '';
-        genesysUserEl.textContent = genesysLoggedUserName;
-        logDebug('Usuario autenticado', me);
-        const groups = Array.isArray(me.groups) ? me.groups : [];
-        const hasDebugAccess = groups.some(group =>
-          typeof group.id === 'string' &&
-          group.id.trim().toLowerCase() === CONFIG.debugGroupName.toLowerCase()
-        );
-        document.getElementById('debugPanel').hidden = !hasDebugAccess;
-        let obj = groups.findIndex(o => CONFIG.superGroups.includes(o.id));
-        logDebug('Group', obj);
-        if (obj >= 0) {
-          var selectTemplate = document.getElementById("tipoGestion");
-          var selectOption = document.createElement("option");
-          selectOption.value = "tkcompraonboardingcu_smb";
-          selectOption.text = "Ticket de Compra Comunicaciones Unificadas";
-          selectTemplate.add(selectOption);
+        if (isAuthCallback) {
+          await completeGenesysAuthCallback();
+          return;
         }
+
+        const apiHost = regionHost.startsWith('api.') ? regionHost : `api.${regionHost}`;
+        const tokenStorageKey = `genesys_access_token:${CONFIG.clientId}`;
+        const savedToken = localStorage.getItem(tokenStorageKey);
+        if (savedToken) {
+          const response = await fetch(`https://${apiHost}/api/v2/tokens/me`, {
+            headers: { Authorization: `Bearer ${savedToken}` }
+          });
+          if (response.ok) {
+            await activateGenesysSession(savedToken);
+            return;
+          }
+          if (response.status !== 401 && response.status !== 403) {
+            throw new Error(`No se pudo validar la sesión de Genesys (HTTP ${response.status})`);
+          }
+          localStorage.removeItem(tokenStorageKey);
+        }
+
+        genesysUserEl.textContent = 'Esperando inicio de sesión...';
+        await openGenesysLoginPopup();
       } catch (error) {
         console.error(error);
         genesysUserEl.textContent = 'Error: ' + (error.message || String(error));
+        if (isAuthCallback && window.opener && window.opener !== window) {
+          window.opener.postMessage({
+            type: 'GENESYS_AUTH_ERROR',
+            message: error.message || String(error)
+          }, window.location.origin);
+          window.close();
+          return;
+        }
+        btnGenesysLoginEl.hidden = false;
         logDebug('Error al inicializar Genesys', {
           message: error.message,
           stack: error.stack
@@ -543,7 +743,7 @@
         throw new Error('ApiClient no inicializado');
       }
 
-      const token = apiClient.authData && apiClient.authData.accessToken;
+      const token = genesysAccessToken || (apiClient.authData && apiClient.authData.accessToken);
       if (!token) {
         throw new Error('No se encontró access token');
       }
@@ -618,6 +818,21 @@
     });
 
     btnAceptarEl.addEventListener('click', onAceptarClick);
+    btnGenesysLoginEl.addEventListener('click', async () => {
+      btnGenesysLoginEl.disabled = true;
+      try {
+        await openGenesysLoginPopup();
+        btnGenesysLoginEl.hidden = true;
+        genesysUserEl.textContent = 'Completá el login en la ventana de Genesys...';
+      } catch (error) {
+        console.error(error);
+        btnGenesysLoginEl.hidden = false;
+        genesysUserEl.textContent = 'Error: ' + (error.message || String(error));
+        logDebug('No se pudo abrir el popup de Genesys', { message: error.message });
+      } finally {
+        btnGenesysLoginEl.disabled = false;
+      }
+    });
 
     renderFields(tipoGestionEl.value);
     logDebug('Formulario renderizado', {
